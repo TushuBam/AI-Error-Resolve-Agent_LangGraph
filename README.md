@@ -1,6 +1,6 @@
-# Hospital Medicine Inventory Manager -- Learn LangGraph Step by Step
+# AI code Debugger -- Learn LangGraph Step by Step
 
-A beginner-friendly project to learn the LangGraph framework by building a hospital medicine inventory check system.
+A beginner-friendly project to learn the LangGraph framework by building a code issue check system.
 
 ---
 
@@ -85,62 +85,50 @@ LangGraph works the same way -- but instead of food, we pass **data (state)** th
 
 ---
 
-## Our Project: Hospital Medicine Inventory Check
+## Our Project: AI code Debugger
 
-Now we apply the same pattern to a real use case. A pharmacist enters a medicine name, and the system runs parallel checks, then makes a decision.
+Now we apply the same pattern to a real use case. A pharmacist enters a code and error, and the system runs parallel checks, then makes a decision.
 
 ```
-    HOSPITAL INVENTORY CHECK -- GRAPH ARCHITECTURE
-    ================================================
+      ERROR DEBUGGING GRAPH ARCHITECTURE
+    ===================================
 
               +------------------+
               |      START       |
               +--------+---------+
                        |
               +--------v---------+
-              | receive_request   |     Pharmacist enters medicine name.
-              +--------+---------+     System acknowledges the request.
+              | understand_input |
+              +--------+---------+
                        |
-          _____________|_______________
-         |             |               |
-         v             v               v
-  +-----------+  +-----------+  +----------------+
-  | check     |  | check     |  | check          |    3 PARALLEL NODES
-  | stock     |  | expiry    |  | supplier       |    (Fan-Out)
-  | level     |  | dates     |  | availability   |
-  +-----------+  +-----------+  +----------------+    Each node writes to
-         |             |               |              its own state field.
-         |_____________|_______________|              No conflicts.
+          _____________|_________________
+         |             |                |
+         v             v                v
+
+  +-------------+  +-------------+  +------------------+
+  | analyze     |  | analyze     |  | analyze          |
+  | syntax      |  | logic       |  | performance      |
+  +-------------+  +-------------+  +------------------+
+
+         |             |                |
+         |_____________|________________|
                        |
               +--------v---------+
-              | inventory        |                    FAN-IN:
-              | decision         |                    Waits for all 3 checks.
-              +--------+---------+                    Reads all results.
-                       |                              Decides: reorder or not?
+              | decide_root_cause|
+              +--------+---------+
+                       |
                  ______|______
                 |             |
-          [REORDER]       [ALL OK]                    CONDITIONAL EDGE:
-                |             |                       route_after_decision()
-                v             v                       returns "reorder" or "report"
-         +------------+ +---------------+
-         | place      | | generate      |
-         | reorder    | | report        |
-         +-----+------+ +-------+------+
-               |                 |
-               v                 v
-             [END]             [END]
 
+          [QUICK FIX]     [DEEP REFACTOR]
 
-    STATE FIELDS (Pydantic Model):
-    ================================
-    medicine_name      --> Input: what medicine to check
-    stock_status       --> Filled by: check_stock_level
-    expiry_status      --> Filled by: check_expiry_dates
-    supplier_status    --> Filled by: check_supplier_availability
-    needs_reorder      --> Filled by: inventory_decision
-    decision_reason    --> Filled by: inventory_decision
-    final_report       --> Filled by: place_reorder OR generate_report
-    messages           --> Accumulated by ALL nodes (uses operator.add)
+                |             |
+         +------+-----+ +-----+--------+
+         | quick_fix  | | deep_refactor|
+         +------+-----+ +------+-------+
+                |              |
+                v              v
+              [END]          [END]
 ```
 
 ---
@@ -148,63 +136,26 @@ Now we apply the same pattern to a real use case. A pharmacist enters a medicine
 ## How LangGraph State Works
 
 ```
-    HOW STATE FLOWS THROUGH THE GRAPH
-    ===================================
-
-    Initial State (before graph runs):
-    +-----------------------------------+
-    | medicine_name: "Paracetamol 500mg"|
-    | stock_status: ""                  |
-    | expiry_status: ""                 |
-    | supplier_status: ""               |
-    | needs_reorder: False              |
-    | final_report: ""                  |
-    | messages: []                      |
-    +-----------------------------------+
-                    |
-                    v
-        [receive_request runs]
-                    |
-                    v
-    After receive_request:
-    +-----------------------------------+
-    | medicine_name: "Paracetamol 500mg"|  <-- unchanged
-    | stock_status: ""                  |  <-- not yet filled
-    | expiry_status: ""                 |  <-- not yet filled
-    | supplier_status: ""               |  <-- not yet filled
-    | messages: ["[receive_request]..."]|  <-- appended
-    +-----------------------------------+
-                    |
-        ____________|____________
-       |            |            |
-       v            v            v
-    [3 parallel nodes run, each fills ONE field]
-                    |
-                    v
-    After parallel nodes:
-    +-----------------------------------+
-    | stock_status: "Current: 150..."   |  <-- filled by check_stock_level
-    | expiry_status: "Batch A: 2025..." |  <-- filled by check_expiry_dates
-    | supplier_status: "MedCorp: 3..."  |  <-- filled by check_supplier_availability
-    | messages: [..., stock, expiry,    |  <-- all 3 appended (operator.add)
-    |            supplier messages]     |
-    +-----------------------------------+
-                    |
-                    v
-    After inventory_decision:
-    +-----------------------------------+
-    | needs_reorder: True               |  <-- decision made
-    | decision_reason: "Stock is low"   |  <-- reason captured
-    +-----------------------------------+
-                    |
-           [conditional edge]
-           needs_reorder = True
-                    |
-                    v
-    After place_reorder:
-    +-----------------------------------+
-    | final_report: "REORDER REQUEST.."|  <-- final output
-    +-----------------------------------+
+User pastes error message + code
+        |
+        v
+  [understand_input] -- extracts error and code
+        |
+        +---> [analyze_syntax]     \
+        |                            |
+        +---> [analyze_logic]       +--> PARALLEL EXECUTION
+        |                            |
+        +---> [analyze_performance] /
+        |
+        v
+  [decide_root_cause] -- selects main issue
+        |
+        +-- SIMPLE ISSUE --> [quick_fix]
+        |
+        +-- COMPLEX ISSUE --> [deep_refactor]
+        |
+        v
+  Final solution returned
 ```
 
 ---
@@ -234,63 +185,49 @@ cp .env.example .env
 # Edit .env and add your OpenAI API key
 
 # 5. Run the inventory check
-python hospital_inventory_graph.py
+python Agentic AI Code Debugger.py
 ```
 
 ### Expected Output
 
 ```
 ============================================================
-  HOSPITAL MEDICINE INVENTORY CHECK
-  Medicine: Paracetamol 500mg
+  AI ERROR DEBUGGING AGENT
 ============================================================
 
---- Receiving request for: Paracetamol 500mg ---
-Request acknowledged: Paracetamol 500mg is a commonly used analgesic and...
+Enter error/code > TypeError: unsupported operand...
 
---- [Parallel] Checking stock level for: Paracetamol 500mg ---
---- [Parallel] Checking expiry dates for: Paracetamol 500mg ---
---- [Parallel] Checking supplier availability for: Paracetamol 500mg ---
-Stock check done: Current quantity: 150 units...
-Expiry check done: Batch A expires: 2025-08-15...
-Supplier check done: Primary supplier: MedCorp...
+--- Understanding input ---
+--- Running parallel analysis ---
 
---- Making inventory decision for: Paracetamol 500mg ---
-Decision: STOCK OK -- All stock levels are sufficient...
+Syntax issue: Type mismatch
+Logic issue: Wrong handling
+Performance: OK
 
---- Generating report for: Paracetamol 500mg ---
+--- Decision ---
+ROOT CAUSE: Syntax Error
 
-============================================================
-  FINAL RESULT
-============================================================
+--- Fix Suggestion ---
+Convert both variables to same type:
 
-INVENTORY REPORT -- ALL CLEAR
-========================================
-Paracetamol 500mg inventory is in good standing...
+Example:
+    a = int(a)
+    b = int(b)
+    print(a + b)
 
 ------------------------------------------------------------
-  MESSAGE LOG (shows the order nodes executed)
+MESSAGE LOG
 ------------------------------------------------------------
-  [receive_request] Checking inventory for Paracetamol 500mg
-  [check_stock_level] Completed stock check
-  [check_expiry_dates] Completed expiry check
-  [check_supplier_availability] Completed supplier check
-  [inventory_decision] Decision: reorder=False
-  [generate_report] Status report generated
+[understand_input] Done
+[analyze_syntax] Done
+[analyze_logic] Done
+[analyze_performance] Done
+[decision] Root cause selected
+[quick_fix] Generated
 ```
 
----
 
-## Code Walkthrough
 
-| Step | What Happens | File Location |
-|------|-------------|---------------|
-| 1 | Define `InventoryState` with Pydantic | `hospital_inventory_graph.py` line 50 |
-| 2 | Initialize OpenAI LLM | `hospital_inventory_graph.py` line 72 |
-| 3 | Define 6 node functions | `hospital_inventory_graph.py` lines 88-230 |
-| 4 | Define routing function | `hospital_inventory_graph.py` line 244 |
-| 5 | Build graph (add nodes + edges) | `hospital_inventory_graph.py` lines 260-310 |
-| 6 | Compile and run | `hospital_inventory_graph.py` lines 320-360 |
 
 ---
 
